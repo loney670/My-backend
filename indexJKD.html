@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Новый проект</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root{
+    --ink:#0d1117;
+    --panel:#151b26;
+    --panel-2:#1c2433;
+    --line:#273146;
+    --text:#eef1f6;
+    --muted:#8e97aa;
+    --faint:#5b6478;
+    --signal:#ffb545;
+    --signal-2:#ff8a4c;
+    --signal-ink:#1a1204;
+    --ok:#5fd4a4;
+    --bad:#ff8a8a;
+    --tabbar-h:64px;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--ink)}
+  body{
+    color:var(--text);
+    font-family:"Onest",system-ui,-apple-system,sans-serif;
+    font-size:15px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;top:-160px;left:50%;transform:translateX(-50%);
+    width:520px;height:360px;pointer-events:none;z-index:0;
+    background:radial-gradient(closest-side,rgba(255,181,69,.14),transparent);
+  }
+  button,input,textarea,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  svg{display:block}
+  .hidden{display:none !important}
+  :focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+
+  .page{
+    position:relative;z-index:1;
+    max-width:560px;margin:0 auto;
+    padding:calc(22px + env(safe-area-inset-top,0px)) 18px 280px;
+  }
+
+  h1,h2,h3{font-family:"Unbounded",system-ui,sans-serif;letter-spacing:-.01em;margin:0}
+  h1{font-size:28px;font-weight:700;line-height:1.15;margin-bottom:8px}
+  .lead{color:var(--muted);margin:0 0 28px;max-width:38ch}
+  .muted{color:var(--muted);font-size:13px}
+
+  .preview-note{
+    font-size:13px;color:var(--muted);
+    border:1px dashed var(--line);border-radius:10px;
+    padding:10px 12px;margin:0 0 22px;
+  }
+
+  /* Прогресс */
+  .progress{height:3px;background:var(--line);border-radius:3px;margin:0 0 30px;overflow:hidden}
+  .progress span{display:block;height:100%;width:0;background:var(--signal);transition:width .35s ease}
+
+  /* Шаги */
+  .step{margin-bottom:32px}
+  .step-title{display:flex;align-items:baseline;gap:12px;font-size:15px;color:var(--text);margin-bottom:14px}
+  .step-title .num{font-family:"Onest",sans-serif;font-size:13px;font-weight:600;color:var(--faint);font-variant-numeric:tabular-nums}
+  .step-title.done .num{color:var(--ok)}
+
+  .notice{color:var(--bad);font-size:14px;margin:0}
+  .link{all:unset;color:var(--signal);text-decoration:underline;cursor:pointer}
+
+  /* Карточка лимита */
+  .limit-card{
+    border:1px solid rgba(255,138,138,.35);background:rgba(255,138,138,.06);
+    border-radius:12px;padding:16px;margin-bottom:28px;
+  }
+  .limit-card .lc-t{font-family:"Unbounded",sans-serif;font-size:15px;margin:0 0 6px}
+  .limit-card .lc-s{color:var(--muted);font-size:14px;margin:0 0 14px}
+
+  /* Услуги */
+  .svc-list{display:flex;flex-direction:column;gap:8px}
+  .svc{
+    all:unset;box-sizing:border-box;width:100%;
+    display:flex;align-items:center;gap:14px;
+    padding:14px 16px;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    cursor:pointer;transition:border-color .15s ease,background .15s ease,box-shadow .15s ease;
+  }
+  .svc:hover{border-color:#3a4560}
+  .svc.selected{border-color:var(--signal);background:rgba(255,181,69,.06);box-shadow:0 0 0 3px rgba(255,181,69,.08)}
+  .svc-ico{width:42px;height:42px;border-radius:9px;flex:none;background:var(--panel-2);color:var(--text);display:grid;place-items:center}
+  .svc-ico svg{width:22px;height:22px}
+  .svc.selected .svc-ico{color:var(--signal)}
+  .svc-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .svc-title{font-family:"Unbounded",sans-serif;font-size:15px;font-weight:500}
+  .svc-sub{font-size:13px;color:var(--muted)}
+
+  /* Радио */
+  .radio{width:20px;height:20px;border-radius:50%;flex:none;position:relative;border:1.5px solid var(--faint);transition:border-color .15s ease}
+  .selected .radio{border-color:var(--signal)}
+  .selected .radio::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--signal)}
+
+  /* Пакеты */
+  .pkg-list{display:flex;flex-direction:column;gap:8px}
+  .pkg{
+    all:unset;box-sizing:border-box;width:100%;
+    display:flex;align-items:flex-start;gap:14px;
+    padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    cursor:pointer;transition:border-color .15s ease,background .15s ease;
+  }
+  .pkg:hover{border-color:#3a4560}
+  .pkg.selected{border-color:var(--signal);background:rgba(255,181,69,.06)}
+  .pkg .radio{margin-top:3px}
+  .pkg-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+  .pkg-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pkg-name{font-weight:700}
+  .pkg-desc{font-size:13px;color:var(--muted)}
+  .pkg-price{font-family:"Unbounded",sans-serif;font-size:14px;white-space:nowrap}
+  .chip{font-size:11px;font-weight:700;color:var(--signal);border:1px solid rgba(255,181,69,.4);border-radius:999px;padding:2px 8px}
+
+  /* Поля */
+  .field{display:block;margin-bottom:18px}
+  .fl{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:8px}
+  .fl .count{font-variant-numeric:tabular-nums;color:var(--faint);font-weight:500}
+  textarea,input,select{
+    width:100%;background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:13px 14px;font-size:15px;transition:border-color .15s ease;
+  }
+  textarea{min-height:112px;resize:vertical}
+  textarea:focus,input:focus,select:focus{outline:none;border-color:var(--signal)}
+  textarea::placeholder,input::placeholder{color:var(--faint)}
+  input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--signal);flex:none}
+  .hint{display:block;font-size:12px;color:var(--faint);margin-top:6px}
+
+  /* Док с чеком */
+  .dock{
+    position:fixed;left:0;right:0;
+    bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px));
+    background:var(--ink);border-top:1px solid var(--line);padding:14px 18px;z-index:2;
+  }
+  .quote{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px dashed var(--line)}
+  .quote-txt{display:flex;flex-direction:column;min-width:0}
+  .quote-svc{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .quote-pkg{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .quote-price{font-family:"Unbounded",sans-serif;font-size:24px;font-weight:700;color:var(--signal);white-space:nowrap}
+  .submit{
+    width:100%;height:52px;border:0;border-radius:10px;
+    background:var(--signal);color:var(--signal-ink);font-weight:700;font-size:15px;
+    transition:opacity .15s ease,transform .1s ease;
+  }
+  .submit:active{transform:scale(.99)}
+  .submit:disabled{opacity:.3;cursor:default}
+  .tg-main .submit{display:none}
+
+  /* Таб-бар */
+  .tabbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:2;
+    height:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px));
+    padding-bottom:env(safe-area-inset-bottom,0px);
+    display:flex;background:var(--panel);border-top:1px solid var(--line);
+  }
+  .tab{all:unset;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600;color:var(--faint);cursor:pointer}
+  .tab .icon svg{width:22px;height:22px}
+  .tab.active{color:var(--text)}
+  .tab.active .icon{color:var(--signal)}
+
+  /* Кнопки */
+  .btn-primary{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border:0;border-radius:10px;background:var(--signal);color:var(--signal-ink);font-weight:700}
+  .btn-ghost{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--text);font-weight:600}
+  .btn-primary.sm,.btn-ghost.sm{padding:9px 14px;font-size:14px}
+  .btn-primary:disabled,.btn-ghost:disabled{opacity:.5;cursor:default}
+  .full{width:100%}
+
+  /* Заказы */
+  .orders{display:flex;flex-direction:column;gap:10px}
+  .order{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .order-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .order-num{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .status{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;border:1px solid var(--line);color:var(--muted)}
+  .s-new{color:var(--signal);border-color:rgba(255,181,69,.4)}
+  .s-in_progress{color:#8fb4ff;border-color:rgba(143,180,255,.4)}
+  .s-done{color:var(--ok);border-color:rgba(95,212,164,.4)}
+  .s-answered{color:#8fb4ff;border-color:rgba(143,180,255,.4)}
+  .order-title{font-family:"Unbounded",sans-serif;font-size:15px;font-weight:500;margin:12px 0 4px}
+  .order-desc{color:var(--muted);font-size:13.5px;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .order-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}
+  .order-price{color:var(--text);font-weight:700}
+  .order-pay{margin-top:12px}
+
+  .empty{border:1px dashed var(--line);border-radius:12px;padding:28px 20px;text-align:center}
+  .empty-title{font-family:"Unbounded",sans-serif;font-size:16px;margin-bottom:6px}
+  .empty-text{color:var(--muted);margin:0 0 18px}
+
+  .skel{height:72px;border-radius:10px;margin-bottom:8px;background:linear-gradient(90deg,var(--panel),var(--panel-2),var(--panel));background-size:200% 100%;animation:shimmer 1.2s infinite linear}
+  .skel.tall{height:120px}
+  @keyframes shimmer{to{background-position:-200% 0}}
+
+  /* Оплата */
+  .pay{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:0 0 20px;text-align:left}
+  .pay-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0}
+  .pay-row span{color:var(--muted);font-size:14px}
+  .pay-row strong{font-family:"Unbounded",sans-serif;font-size:16px;font-weight:500}
+  .pay-row .sum{color:var(--signal);font-size:20px}
+  .pay-dash{border:0;border-top:1px dashed var(--line);margin:10px 0}
+  .pay p{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+  .pay .btns{display:flex;flex-direction:column;gap:8px}
+
+  /* Профиль */
+  .p-hero{
+    display:flex;align-items:center;gap:16px;padding:20px;border-radius:16px;margin-bottom:12px;
+    background:radial-gradient(120% 140% at 100% 0%,rgba(255,181,69,.18),transparent 60%),var(--panel);
+    border:1px solid var(--line);
+  }
+  .p-avatar{
+    width:68px;height:68px;border-radius:50%;flex:none;overflow:hidden;
+    background:linear-gradient(135deg,var(--signal),var(--signal-2));color:var(--signal-ink);
+    font-family:"Unbounded",sans-serif;font-size:24px;font-weight:700;display:grid;place-items:center;
+    box-shadow:0 0 0 3px var(--ink),0 0 0 4px rgba(255,181,69,.35);
+  }
+  .p-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .p-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .p-name{font-family:"Unbounded",sans-serif;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-meta{display:flex;gap:6px;flex-wrap:wrap}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted)}
+  .pill.admin{background:var(--signal);border-color:var(--signal);color:var(--signal-ink);font-weight:700}
+  .p-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:24px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 8px;text-align:center}
+  .stat-n{display:block;font-family:"Unbounded",sans-serif;font-size:20px;font-variant-numeric:tabular-nums}
+  .stat-l{font-size:12px;color:var(--muted)}
+  .menu-title{font-size:12.5px;color:var(--faint);font-weight:600;margin:0 0 10px 2px}
+  .menu{display:flex;flex-direction:column;gap:8px}
+  .info-row{
+    all:unset;box-sizing:border-box;width:100%;
+    display:flex;align-items:center;gap:14px;padding:16px;
+    border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer;transition:border-color .15s ease;
+  }
+  .info-row:hover{border-color:#3a4560}
+  .info-row .ico{width:38px;height:38px;border-radius:10px;flex:none;background:var(--panel-2);color:var(--signal);display:grid;place-items:center}
+  .info-row .ico svg{width:20px;height:20px}
+  .info-row .txt{flex:1;display:flex;flex-direction:column;min-width:0}
+  .info-row .t1{font-weight:700}
+  .info-row .t2{font-size:13px;color:var(--muted)}
+  .info-row .arrow{color:var(--faint);width:16px;height:16px;flex:none}
+  .info-row .arrow svg{width:16px;height:16px}
+
+  /* Поддержка */
+  .thread{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-y:auto;padding:4px 2px 12px;margin-bottom:12px}
+  .bubble{max-width:82%;padding:10px 13px;border-radius:14px;border:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;gap:3px}
+  .bubble.me{align-self:flex-end;background:rgba(255,181,69,.1);border-color:rgba(255,181,69,.3);border-bottom-right-radius:4px}
+  .bubble.them{align-self:flex-start;border-bottom-left-radius:4px}
+  .b-who{font-size:11.5px;color:var(--muted);font-weight:600}
+  .b-text{white-space:pre-wrap;word-break:break-word;font-size:14.5px}
+  .support-note{
+    border:1px solid rgba(95,212,164,.35);background:rgba(95,212,164,.07);
+    border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px;
+  }
+  .support-form{display:flex;flex-direction:column;gap:10px}
+  .support-form textarea{min-height:92px}
+
+  /* Админка */
+  .a-section{font-size:12.5px;color:var(--faint);font-weight:600;margin:26px 0 10px 2px}
+  .admin-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .a-head{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;margin-bottom:12px}
+  .a-head .wide{grid-column:1/-1}
+  .a-lab{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px;font-weight:600}
+  .a-field input,.a-field select{padding:10px 12px;font-size:14px;border-radius:8px}
+  .a-pkg{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .a-pkg .wide{grid-column:1/-1}
+  .a-pkg .a-field input{padding:9px 10px;font-size:14px;border-radius:8px}
+  .a-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px}
+  .toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer}
+  .a-sub{font-size:12.5px;color:var(--faint);margin:0}
+  .t-msgs{display:flex;flex-direction:column;gap:6px;margin:10px 0 12px}
+  .t-msg{font-size:13.5px;border-left:2px solid var(--line);padding:2px 0 2px 10px;white-space:pre-wrap;word-break:break-word}
+  .t-msg.admin{border-color:var(--ok);color:var(--muted)}
+  .t-msg.user{border-color:var(--signal)}
+  .ta{min-height:80px;margin-bottom:10px}
+
+  /* Успех */
+  .success{text-align:center;padding-top:32px}
+  .success-mark{
+    width:72px;height:72px;margin:0 auto 22px;border-radius:50%;
+    background:var(--ok);color:#06281f;display:grid;place-items:center;
+    animation:pop .45s cubic-bezier(.2,.9,.3,1.25);
+  }
+  .success-mark svg{width:34px;height:34px}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+  .success .lead{margin:0 auto 22px}
+  .success-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+  /* Тост */
+  .toast{
+    position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;
+    transform:translate(-50%,-12px);opacity:0;pointer-events:none;
+    background:var(--panel-2);border:1px solid var(--line);border-radius:10px;
+    padding:12px 16px;font-size:14px;max-width:90%;z-index:10;
+    transition:opacity .2s ease,transform .2s ease;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+
+<main class="page">
+
+  <!-- ===== ЗАКАЗ ===== -->
+  <section id="view-order">
+    <h1>Что создадим?</h1>
+    <p class="lead">Выберите услугу и пакет. Сроки и детали уточним в чате.</p>
+
+    <div class="limit-card hidden" id="limit-card">
+      <p class="lc-t">Заявки на время приостановлены</p>
+      <p class="lc-s">Вы отправили слишком много заявок подряд. Напишите в поддержку, модератор разберётся.</p>
+      <button class="btn-primary sm" id="limit-support" type="button">Написать в поддержку</button>
+    </div>
+
+    <div class="progress" aria-hidden="true"><span id="progress-fill"></span></div>
+
+    <div class="step">
+      <h2 class="step-title" id="head-1"><span class="num">01</span>Услуга</h2>
+      <div class="svc-list" id="services"></div>
+      <p class="notice hidden" id="catalog-error">
+        Не удалось загрузить услуги. <button class="link" id="retry" type="button">Повторить</button>
+      </p>
+    </div>
+
+    <div class="step hidden" id="step-2">
+      <h2 class="step-title" id="head-2"><span class="num">02</span>Пакет</h2>
+      <div class="pkg-list" id="packages"></div>
+    </div>
+
+    <div class="step hidden" id="step-3">
+      <h2 class="step-title" id="head-3"><span class="num">03</span>Детали</h2>
+      <label class="field">
+        <span class="fl">Что нужно сделать <span class="count" id="desc-count">0 / 2000</span></span>
+        <textarea id="description" maxlength="2000" placeholder="Функции, ссылки-референсы, сроки"></textarea>
+      </label>
+      <label class="field">
+        <span class="fl">Как с вами связаться</span>
+        <input id="contact" maxlength="200" placeholder="@username, email или телефон" autocomplete="off">
+        <span class="hint">Можно оставить ваш @username из Telegram.</span>
+      </label>
+    </div>
+  </section>
+
+  <!-- ===== ЗАКАЗЫ ===== -->
+  <section id="view-orders" class="hidden">
+    <h1>Мои заказы</h1>
+    <p class="lead">Статус обновляется здесь. Оплата — через владельца, кнопка «Оплатить» на заказе.</p>
+    <div class="orders" id="orders-list"></div>
+  </section>
+
+  <!-- ===== ПРОФИЛЬ ===== -->
+  <section id="view-profile" class="hidden">
+    <div class="p-hero">
+      <div class="p-avatar" id="avatar">?</div>
+      <div class="p-info">
+        <div class="p-name" id="profile-name">Гость</div>
+        <div class="p-meta">
+          <span class="pill" id="profile-username">Откройте в Telegram</span>
+          <span class="pill admin hidden" id="admin-badge">Админ</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-stats">
+      <div class="stat"><span class="stat-n" id="stat-all">0</span><span class="stat-l">всего</span></div>
+      <div class="stat"><span class="stat-n" id="stat-work">0</span><span class="stat-l">в работе</span></div>
+      <div class="stat"><span class="stat-n" id="stat-done">0</span><span class="stat-l">готово</span></div>
+    </div>
+
+    <p class="menu-title">Меню</p>
+    <div class="menu">
+      <button class="info-row" id="go-orders-from-profile" type="button">
+        <span class="ico" data-icon="list"></span>
+        <span class="txt"><span class="t1">Мои заказы</span><span class="t2">Статусы и оплата</span></span>
+        <span class="arrow" data-icon="arrow"></span>
+      </button>
+      <button class="info-row" id="go-new-from-profile" type="button">
+        <span class="ico" data-icon="plus"></span>
+        <span class="txt"><span class="t1">Новый заказ</span><span class="t2">Выбрать услугу и пакет</span></span>
+        <span class="arrow" data-icon="arrow"></span>
+      </button>
+      <button class="info-row" id="go-support" type="button">
+        <span class="ico" data-icon="chat"></span>
+        <span class="txt"><span class="t1">Поддержка</span><span class="t2">Напишите модератору</span></span>
+        <span class="arrow" data-icon="arrow"></span>
+      </button>
+      <button class="info-row hidden" id="open-admin" type="button">
+        <span class="ico" data-icon="gear"></span>
+        <span class="txt"><span class="t1">Панель администратора</span><span class="t2">Тикеты, услуги и цены</span></span>
+        <span class="arrow" data-icon="arrow"></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===== ПОДДЕРЖКА ===== -->
+  <section id="view-support" class="hidden">
+    <h1>Поддержка</h1>
+    <p class="lead">Опишите вопрос или проблему. Модератор ответит здесь и в чате с ботом.</p>
+    <div class="support-note hidden" id="support-note"></div>
+    <div class="thread" id="support-thread"></div>
+    <div class="support-form">
+      <textarea id="support-input" maxlength="4000" placeholder="Напишите сообщение"></textarea>
+      <button class="btn-primary full" id="support-send" type="button">Отправить в поддержку</button>
+    </div>
+  </section>
+
+  <!-- ===== АДМИНКА ===== -->
+  <section id="view-admin" class="hidden">
+    <h1>Панель админа</h1>
+    <p class="lead">Изменения сразу видны клиентам.</p>
+
+    <p class="a-section">Оплата</p>
+    <div id="owner-box"></div>
+
+    <p class="a-section">Заказы</p>
+    <div id="admin-orders"></div>
+
+    <p class="a-section">Тикеты поддержки</p>
+    <div id="admin-tickets"></div>
+
+    <p class="a-section">Услуги и цены</p>
+    <button class="btn-ghost full" id="add-service" type="button" style="margin-bottom:14px">+ Добавить услугу</button>
+    <div id="admin-list"></div>
+  </section>
+
+  <!-- ===== УСПЕХ ===== -->
+  <section id="view-success" class="hidden success">
+    <div class="success-mark" data-icon="check"></div>
+    <h1>Заявка принята</h1>
+    <p class="lead">Номер <strong id="success-id">#------</strong>. Свяжемся по контакту, который вы указали.</p>
+
+    <div class="pay">
+      <div class="pay-row"><span>Услуга</span><strong id="pay-service">—</strong></div>
+      <div class="pay-row"><span>Сумма</span><strong class="sum" id="pay-sum">—</strong></div>
+      <hr class="pay-dash">
+      <p>Чтобы оплатить, напишите владельцу. Номер заказа уже указан в сообщении.</p>
+      <div class="btns">
+        <button class="btn-primary full" id="pay-btn" type="button">Написать владельцу</button>
+        <button class="btn-ghost full" id="pay-copy" type="button">Скопировать текст</button>
+      </div>
+    </div>
+
+    <div class="success-actions">
+      <button class="btn-ghost" id="go-orders" type="button">Мои заказы</button>
+      <button class="btn-primary" id="go-new" type="button">Новый заказ</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- Док с чеком и кнопкой -->
+<div class="dock" id="dock">
+  <div class="quote">
+    <div class="quote-txt">
+      <span class="quote-svc" id="quote-svc">Услуга не выбрана</span>
+      <span class="quote-pkg" id="quote-pkg">Выберите пакет</span>
+    </div>
+    <span class="quote-price" id="quote-price">—</span>
+  </div>
+  <button class="submit" id="submit" type="button" disabled>Отправить заявку</button>
+</div>
+
+<nav class="tabbar">
+  <button class="tab active" data-view="order" type="button"><span class="icon" data-icon="bag"></span>Заказ</button>
+  <button class="tab" data-view="orders" type="button"><span class="icon" data-icon="list"></span>Заказы</button>
+  <button class="tab" data-view="profile" type="button"><span class="icon" data-icon="user"></span>Профиль</button>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  // ============================================================
+  //  НАСТРОЙКИ
+  // ============================================================
+  const CONFIG = {
+    SUPABASE_URL: "https://fnwkpkytfclgybtpcvmg.supabase.co",
+    SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZud2twa3l0ZmNsZ3lidHBjdm1nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MTUyMDUsImV4cCI6MjExMTA5MTIwNX0.ICtMb2Zc98moMh4yK4sChKwbG8z3ghzbend3AQ7w5R4",
+  };
+  // Только для показа админ-кнопок. Права проверяются на сервере по initData.
+  const ADMIN_IDS = [8257037760];
+
+  const ICON_LABEL = { site: "Сайт", bot: "Telegram-бот", app: "Mini App" };
+  const ICON_KEYS = ["site", "bot", "app"];
+  const STATUS = { new: "Новая", in_progress: "В работе", done: "Готово", cancelled: "Отменена" };
+  const SUPPORT_OK = "Ваше сообщение отправлено в поддержку. Вам ответит модератор.";
+
+  // ---------- Иконки ----------
+  const ICONS = {
+    site:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M3 9h18"/></svg>',
+    app:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10.5 17.5h3"/><path d="M9.5 7.5h5M9.5 10.5h3.5"/></svg>',
+    bot:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="4"/><path d="M12 8V4.5"/><circle cx="12" cy="3.4" r="1.1"/><path d="M9 14h.01M15 14h.01"/><path d="M9.5 17.3c1.6.9 3.4.9 5 0"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-10"/></svg>',
+    bag:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V6a5 5 0 0 1 10 0v2"/><rect x="3.5" y="8" width="17" height="13" rx="3"/></svg>',
+    list:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>',
+    user:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.6-3.6 4.6-5.5 7.5-5.5s5.9 1.9 7.5 5.5"/></svg>',
+    plus:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    chat:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-8l-4.5 3v-3H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/></svg>',
+    gear:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+  };
+
+  // ---------- Telegram и состояние ----------
+  const $ = (id) => document.getElementById(id);
+  const tg = window.Telegram?.WebApp;
+  const tgUser = tg?.initDataUnsafe?.user ?? null;
+  const hasTgMain = Boolean(tg?.MainButton);
+  const isAdmin = Boolean(tgUser && ADMIN_IDS.includes(tgUser.id));
+  const sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+
+  const state = {
+    catalog: [],
+    service: null,
+    pkg: null,
+    view: "order",
+    sending: false,
+    orders: [],
+    ordersLoaded: false,
+    adminData: [],
+    ownerUsername: "",
+    pay: { text: "", id: "", sum: "" },
+  };
+
+  // ---------- Утилиты ----------
+  const money = (p) => (p.price == null ? "по ТЗ" : `$${Number(p.price)}`);
+  const desc = () => $("description").value.trim();
+  const contact = () => $("contact").value.trim();
+  const canSubmit = () =>
+    Boolean(state.service && state.pkg) && desc().length >= 5 && contact().length >= 2;
+  const shortId = (id) => `#${String(id).slice(0, 6).toUpperCase()}`;
+
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, val] of Object.entries(props)) {
+      if (val === false || val === null || val === undefined) continue;
+      if (key === "text") node.textContent = val;
+      else if (key === "html") node.innerHTML = val;
+      else if (key.startsWith("on")) node.addEventListener(key.slice(2), val);
+      else node.setAttribute(key, val === true ? "" : val);
+    }
+    node.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
+    return node;
+  }
+  const icon = (name) => el("span", { class: "icon", html: ICONS[name] ?? "" });
+
+  function haptic(type = "light") {
+    const h = tg?.HapticFeedback;
+    if (!h) return;
+    if (type === "success" || type === "error") h.notificationOccurred(type);
+    else h.impactOccurred("light");
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+  }
+
+  async function api(action, payload = {}) {
+    if (!tg?.initData) throw new Error("Откройте форму внутри Telegram.");
+    const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/api`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: CONFIG.SUPABASE_ANON_KEY },
+      body: JSON.stringify({ action, initData: tg.initData, payload }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data.error || "Что-то пошло не так. Попробуйте ещё раз.");
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  // ---------- Оплата через владельца ----------
+  function payText(id, service, pkg, price) {
+    return `Здравствуйте! Хочу оплатить заказ ${shortId(id)}: ${service} · ${pkg}, ${price}.`;
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("Текст скопирован. Вставьте его владельцу.");
+    } catch {
+      toast("Не удалось скопировать. Скопируйте текст вручную.");
+    }
+  }
+
+  function openPayment(text) {
+    const username = state.ownerUsername;
+    if (!username) {
+      copyText(text);
+      toast("Ник владельца ещё не задан. Текст скопирован, отправьте его владельцу.");
+      return;
+    }
+    const link = `https://t.me/${username}?text=${encodeURIComponent(text)}`;
+    if (tg?.openTelegramLink) tg.openTelegramLink(link);
+    else window.open(link, "_blank");
+  }
+
+  async function loadOwner() {
+    const { data } = await sb.from("shop_settings").select("value").eq("key", "owner_username").maybeSingle();
+    state.ownerUsername = (data?.value ?? "").replace(/^@/, "").trim();
+  }
+
+  // ---------- Каталог ----------
+  async function loadCatalog() {
+    $("catalog-error").classList.add("hidden");
+    if (!state.catalog.length) {
+      $("services").replaceChildren(el("div", { class: "skel" }), el("div", { class: "skel" }));
+    }
+
+    const { data, error } = await sb
+      .from("services")
+      .select("id, title, icon, sort, packages(id, name, description, price, badge, sort, active)")
+      .eq("active", true)
+      .order("sort");
+
+    if (error || !data) {
+      $("services").replaceChildren();
+      $("catalog-error").classList.remove("hidden");
+      return;
+    }
+
+    state.catalog = data.map((s) => ({
+      ...s,
+      packages: (s.packages ?? []).filter((p) => p.active).sort((a, b) => a.sort - b.sort),
+    }));
+
+    if (state.service) {
+      const s = state.catalog.find((x) => x.id === state.service.id) ?? null;
+      state.service = s;
+      state.pkg = s ? s.packages.find((p) => p.id === state.pkg?.id) ?? null : null;
+    }
+    renderServices();
+    if (state.service) renderPackages();
+    updateUI();
+  }
+
+  function renderServices() {
+    $("services").replaceChildren(...state.catalog.map((s) => {
+      const prices = s.packages.map((p) => p.price).filter((v) => v != null).map(Number);
+      const from = prices.length ? `от $${Math.min(...prices)}` : "по ТЗ";
+      return el("button", {
+        class: "svc", type: "button", "data-id": s.id,
+        "aria-pressed": "false", onclick: () => pickService(s),
+      },
+        el("span", { class: "svc-ico" }, icon(s.icon)),
+        el("span", { class: "svc-body" },
+          el("span", { class: "svc-title", text: s.title }),
+          el("span", { class: "svc-sub", text: from })),
+        el("span", { class: "radio" }));
+    }));
+  }
+
+  function pickService(svc) {
+    haptic();
+    state.service = svc;
+    state.pkg = null;
+    renderPackages();
+    updateUI();
+    $("step-2").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function renderPackages() {
+    $("packages").replaceChildren(...state.service.packages.map((p) =>
+      el("button", {
+        class: "pkg", type: "button", "data-id": p.id,
+        "aria-pressed": "false", onclick: () => pickPackage(p),
+      },
+        el("span", { class: "radio" }),
+        el("span", { class: "pkg-body" },
+          el("span", { class: "pkg-top" },
+            el("span", { class: "pkg-name", text: p.name }),
+            p.badge ? el("span", { class: "chip", text: p.badge }) : null),
+          el("span", { class: "pkg-desc", text: p.description })),
+        el("span", { class: "pkg-price", text: money(p) }))));
+  }
+
+  function pickPackage(p) {
+    haptic();
+    state.pkg = p;
+    updateUI();
+    $("step-3").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // ---------- Обновление интерфейса ----------
+  function updateUI() {
+    const { service: svc, pkg, view } = state;
+    const ready = canSubmit();
+
+    $("step-2").classList.toggle("hidden", !svc);
+    $("step-3").classList.toggle("hidden", !pkg);
+
+    document.querySelectorAll(".svc").forEach((b) => {
+      const on = b.dataset.id === svc?.id;
+      b.classList.toggle("selected", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    document.querySelectorAll(".pkg").forEach((b) => {
+      const on = b.dataset.id === pkg?.id;
+      b.classList.toggle("selected", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+
+    $("head-1").classList.toggle("done", Boolean(svc));
+    $("head-2").classList.toggle("done", Boolean(pkg));
+    $("head-3").classList.toggle("done", ready);
+
+    const steps = (svc ? 1 : 0) + (pkg ? 1 : 0) + (ready ? 1 : 0);
+    $("progress-fill").style.width = `${(steps / 3) * 100}%`;
+    $("desc-count").textContent = `${desc().length} / 2000`;
+
+    $("quote-svc").textContent = svc?.title ?? "Услуга не выбрана";
+    $("quote-pkg").textContent = pkg ? pkg.name : "Выберите пакет";
+    $("quote-price").textContent = pkg ? money(pkg) : "—";
+
+    $("submit").disabled = !ready || state.sending;
+    $("submit").textContent = state.sending ? "Отправляем…" : "Отправить заявку";
+    $("dock").classList.toggle("hidden", view !== "order");
+
+    if (hasTgMain) syncMainButton(ready);
+    if (tg?.BackButton) {
+      if (view === "order") tg.BackButton.hide();
+      else tg.BackButton.show();
+    }
+  }
+
+  function syncMainButton(ready) {
+    const mb = tg.MainButton;
+    mb.setText(state.sending ? "Отправляем…" : "Отправить заявку");
+    if (ready && !state.sending) mb.enable();
+    else mb.disable();
+    if (state.view === "order") mb.show();
+    else mb.hide();
+  }
+
+  // ---------- Заявка ----------
+  async function submitOrder() {
+    if (!canSubmit() || state.sending) return;
+    state.sending = true;
+    updateUI();
+    const meta = { service: state.service.title, pkg: state.pkg.name, price: money(state.pkg) };
+    try {
+      const { id } = await api("create_order", {
+        service_id: state.service.id,
+        package_id: state.pkg.id,
+        description: desc(),
+        contact: contact(),
+      });
+      haptic("success");
+      showSuccess(id, meta);
+    } catch (err) {
+      haptic("error");
+      if (err.status === 429) {
+        $("limit-card").classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        toast(err.message);
+      }
+    } finally {
+      state.sending = false;
+      updateUI();
+    }
+  }
+
+  function showSuccess(id, meta) {
+    const text = payText(id, meta.service, meta.pkg, meta.price);
+    state.pay = { text, id: shortId(id), sum: meta.price };
+    $("success-id").textContent = shortId(id);
+    $("pay-service").textContent = `${meta.service} · ${meta.pkg}`;
+    $("pay-sum").textContent = meta.price;
+
+    state.service = null;
+    state.pkg = null;
+    $("description").value = "";
+    $("packages").replaceChildren();
+    state.ordersLoaded = false;
+    switchView("success");
+  }
+
+  // ---------- Мои заказы ----------
+  async function loadOrders() {
+    if (state.ordersLoaded) return;
+    const box = $("orders-list");
+    box.replaceChildren(el("div", { class: "skel tall" }), el("div", { class: "skel tall" }));
+    try {
+      const { orders } = await api("my_orders");
+      state.orders = orders;
+      state.ordersLoaded = true;
+      renderOrders(orders);
+      renderStats();
+    } catch (err) {
+      box.replaceChildren(el("p", { class: "notice", text: err.message }));
+    }
+  }
+
+  function renderStats() {
+    const o = state.orders;
+    $("stat-all").textContent = o.length;
+    $("stat-work").textContent = o.filter((x) => x.status === "new" || x.status === "in_progress").length;
+    $("stat-done").textContent = o.filter((x) => x.status === "done").length;
+  }
+
+  function renderOrders(orders) {
+    const box = $("orders-list");
+    if (!orders.length) {
+      box.replaceChildren(el("div", { class: "empty" },
+        el("p", { class: "empty-title", text: "Заявок пока нет" }),
+        el("p", { class: "empty-text", text: "Оформите первую. Это займёт минуту." }),
+        el("button", { class: "btn-primary", type: "button", text: "Новый заказ", onclick: () => switchView("order") })));
+      return;
+    }
+    box.replaceChildren(...orders.map((o) => {
+      const service = o.services?.title ?? "Услуга";
+      const pkg = o.packages?.name ?? "";
+      const price = o.price == null ? "по ТЗ" : `$${Number(o.price)}`;
+      return el("article", { class: "order" },
+        el("div", { class: "order-top" },
+          el("span", { class: "order-num", text: shortId(o.id) }),
+          el("span", { class: `status s-${o.status}`, text: STATUS[o.status] ?? o.status })),
+        el("h3", { class: "order-title", text: `${service} · ${pkg}` }),
+        el("p", { class: "order-desc", text: o.description }),
+        el("div", { class: "order-foot" },
+          el("span", { text: new Date(o.created_at).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) }),
+          el("span", { class: "order-price", text: price })),
+        o.status === "new" && o.price != null
+          ? el("button", {
+              class: "btn-ghost full order-pay", type: "button",
+              text: "Оплатить · написать владельцу",
+              onclick: () => openPayment(payText(o.id, service, pkg, price)),
+            })
+          : null);
+    }));
+  }
+
+  // ---------- Поддержка (клиент) ----------
+  function bubble(m) {
+    const mine = m.sender === "user";
+    return el("div", { class: `bubble ${mine ? "me" : "them"}` },
+      el("span", { class: "b-who", text: mine ? "Вы" : "Поддержка" }),
+      el("span", { class: "b-text", text: m.body }));
+  }
+
+  async function loadSupport() {
+    const box = $("support-thread");
+    try {
+      const { messages } = await api("support_history");
+      box.replaceChildren(...(messages.length
+        ? messages.map(bubble)
+        : [el("p", { class: "muted", text: "Пока нет сообщений. Опишите вопрос ниже." })]));
+      box.scrollTop = box.scrollHeight;
+    } catch (err) {
+      box.replaceChildren(el("p", { class: "notice", text: err.message }));
+    }
+  }
+
+  async function sendSupport() {
+    const input = $("support-input");
+    const text = input.value.trim();
+    if (!text) return;
+    const btn = $("support-send");
+    btn.disabled = true;
+    try {
+      const res = await api("support_send", { message: text });
+      input.value = "";
+      haptic("success");
+      const note = $("support-note");
+      note.textContent = `Тикет #${res.ticket_no}. ${res.reply}`;
+      note.classList.remove("hidden");
+      await loadSupport();
+    } catch (err) {
+      haptic("error");
+      toast(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ---------- Профиль ----------
+  function renderProfile() {
+    const name = [tgUser?.first_name, tgUser?.last_name].filter(Boolean).join(" ") || "Гость";
+    $("profile-name").textContent = name;
+    $("profile-username").textContent = tgUser?.username
+      ? `@${tgUser.username}`
+      : tgUser ? `ID ${tgUser.id}` : "Откройте в Telegram";
+    $("admin-badge").classList.toggle("hidden", !isAdmin);
+    $("open-admin").classList.toggle("hidden", !isAdmin);
+
+    const avatar = $("avatar");
+    avatar.replaceChildren();
+    if (tgUser?.photo_url) avatar.append(el("img", { src: tgUser.photo_url, alt: "" }));
+    else avatar.textContent = name.charAt(0).toUpperCase();
+  }
+
+  // ---------- Админка ----------
+  async function loadAdmin() {
+    renderOwnerBox();
+    loadAdminOrders();
+    loadAdminTickets();
+    try {
+      const { services } = await api("admin_catalog");
+      state.adminData = services;
+      renderAdmin();
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+
+  async function refreshAdmin() {
+    await Promise.all([loadAdminOrders(), loadAdminTickets(), loadAdminCatalogOnly()]);
+    await loadCatalog();
+    await loadOwner();
+  }
+
+  async function loadAdminCatalogOnly() {
+    try {
+      const { services } = await api("admin_catalog");
+      state.adminData = services;
+      renderAdmin();
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+
+  function renderOwnerBox() {
+    const input = el("input", { value: state.ownerUsername ? `@${state.ownerUsername}` : "", placeholder: "@username владельца" });
+    const btn = el("button", {
+      class: "btn-primary sm", type: "button", text: "Сохранить",
+      onclick: () => runAction(btn, "Сохранить", async () => {
+        await api("admin_set_setting", { key: "owner_username", value: input.value.trim() });
+        await loadOwner();
+      }),
+    });
+    $("owner-box").replaceChildren(el("div", { class: "admin-card" },
+      el("label", { class: "a-field" },
+        el("span", { class: "a-lab", text: "Ник для оплаты. Клиент пишет ему по кнопке «Оплатить»" }),
+        input),
+      el("div", { class: "a-foot", style: "margin-top:10px" },
+        el("span", { class: "a-sub", text: state.ownerUsername ? "Сейчас задан" : "Не задан: текст копируется" }),
+        btn)));
+  }
+
+  async function loadAdminOrders() {
+    const box = $("admin-orders");
+    try {
+      const { orders } = await api("admin_orders");
+      if (!orders.length) {
+        box.replaceChildren(el("div", { class: "admin-card" }, el("p", { class: "a-sub", text: "Заявок пока нет." })));
+        return;
+      }
+      box.replaceChildren(...orders.map(adminOrderCard));
+    } catch (err) {
+      box.replaceChildren(el("p", { class: "notice", text: err.message }));
+    }
+  }
+
+  function adminOrderCard(o) {
+    const who = o.username ? `@${o.username}` : (o.first_name || "без username");
+    const fullName = o.first_name && o.username ? ` (${o.first_name})` : "";
+    const price = o.price == null ? "по ТЗ" : `$${Number(o.price)}`;
+    const statusSel = el("select", {},
+      ...Object.entries(STATUS).map(([k, label]) =>
+        el("option", { value: k, text: label, ...(k === o.status ? { selected: true } : {}) })));
+    const saveBtn = el("button", {
+      class: "btn-primary sm", type: "button", text: "Сохранить статус",
+      onclick: () => runAction(saveBtn, "Сохранить статус", () =>
+        api("admin_set_order_status", { id: o.id, status: statusSel.value })),
+    });
+    return el("div", { class: "admin-card" },
+      el("div", { class: "a-foot" },
+        el("strong", { text: shortId(o.id) }),
+        el("span", { class: `status s-${o.status}`, text: STATUS[o.status] ?? o.status })),
+      el("p", { class: "a-sub", style: "margin:8px 0 0", text: `От: ${who}${fullName} · ID ${o.telegram_id}` }),
+      el("p", { class: "a-sub", style: "margin:4px 0 0", text: `Услуга: ${o.services?.title ?? "—"} · ${o.packages?.name ?? "—"} · ${price}` }),
+      el("p", { class: "t-msg", style: "border-color:var(--line);margin:10px 0 0", text: o.description }),
+      el("p", { class: "a-sub", style: "margin:6px 0 10px", text: `Контакт: ${o.contact}` }),
+      el("div", { class: "a-foot" }, statusSel, saveBtn));
+  }
+
+  async function loadAdminTickets() {
+    const box = $("admin-tickets");
+    try {
+      const { tickets } = await api("admin_tickets");
+      if (!tickets.length) {
+        box.replaceChildren(el("div", { class: "admin-card" }, el("p", { class: "a-sub", text: "Открытых тикетов нет." })));
+        return;
+      }
+      box.replaceChildren(...tickets.map(ticketCard));
+    } catch (err) {
+      box.replaceChildren(el("p", { class: "notice", text: err.message }));
+    }
+  }
+
+  function ticketCard(t) {
+    const who = t.username ? `@${t.username}` : (t.first_name || `ID ${t.telegram_id}`);
+    const replyIn = el("textarea", { class: "ta", placeholder: "Ответ пользователю", maxlength: "4000" });
+    const replyBtn = el("button", {
+      class: "btn-primary sm", type: "button", text: "Ответить",
+      onclick: () => runAction(replyBtn, "Ответить", () =>
+        api("admin_reply", { ticket_no: t.ticket_no, text: replyIn.value.trim(), close: false })),
+    });
+    const closeBtn = el("button", {
+      class: "btn-ghost sm", type: "button", text: "Закрыть",
+      onclick: () => runAction(closeBtn, "Закрыть", () =>
+        api("admin_reply", { ticket_no: t.ticket_no, text: "", close: true })),
+    });
+    const waiting = t.status === "open";
+    return el("div", { class: "admin-card" },
+      el("div", { class: "a-foot" },
+        el("strong", { text: `#${t.ticket_no} · ${who}` }),
+        el("span", { class: `status ${waiting ? "s-new" : "s-answered"}`, text: waiting ? "Ждёт ответа" : "Отвечено" })),
+      el("div", { class: "t-msgs" }, ...t.messages.map((m) =>
+        el("div", { class: `t-msg ${m.sender}`, text: `${m.sender === "user" ? "Пользователь" : "Поддержка"}: ${m.body}` }))),
+      replyIn,
+      el("div", { class: "a-foot" }, closeBtn, replyBtn));
+  }
+
+  function labeled(label, input, extraClass = "") {
+    return el("label", { class: `a-field ${extraClass}`.trim() },
+      el("span", { class: "a-lab", text: label }), input);
+  }
+
+  function renderAdmin() {
+    $("admin-list").replaceChildren(...state.adminData.map(adminServiceCard));
+  }
+
+  function adminServiceCard(svc) {
+    const isNew = Boolean(svc._new);
+    const idIn = el("input", {
+      value: svc.id, maxlength: "40", placeholder: "например, shop",
+      ...(isNew ? {} : { readonly: true }),
+    });
+    const titleIn = el("input", { value: svc.title, maxlength: "60", placeholder: "Название" });
+    const iconSel = el("select", {},
+      ...ICON_KEYS.map((k) => el("option", { value: k, text: ICON_LABEL[k], ...(k === svc.icon ? { selected: true } : {}) })));
+    const sortIn = el("input", { type: "number", value: svc.sort ?? 0, min: "0", step: "1", inputmode: "numeric" });
+    const activeIn = el("input", { type: "checkbox", ...(svc.active ? { checked: true } : {}) });
+
+    const pkgBox = el("div", {}, ...(svc.packages ?? []).map((p) => adminPackageRow(svc, p)));
+    const addPkg = el("button", {
+      class: "btn-ghost sm full", type: "button", text: "+ Пакет",
+      ...(isNew ? { disabled: true } : {}),
+      onclick: () => {
+        const p = {
+          _new: true,
+          id: `${svc.id}_${Date.now().toString(36)}`,
+          name: "", description: "", price: null, badge: null,
+          sort: (svc.packages?.length ?? 0) + 1, active: true,
+        };
+        svc.packages = [...(svc.packages ?? []), p];
+        pkgBox.append(adminPackageRow(svc, p));
+      },
+    });
+
+    const saveBtn = el("button", {
+      class: "btn-primary sm", type: "button", text: "Сохранить услугу",
+      onclick: () => runAction(saveBtn, "Сохранить услугу", () =>
+        api("admin_save_service", {
+          id: isNew ? idIn.value : svc.id,
+          title: titleIn.value,
+          icon: iconSel.value,
+          sort: Number(sortIn.value || 0),
+          active: activeIn.checked,
+        })),
+    });
+
+    return el("div", { class: "admin-card" },
+      el("div", { class: "a-head" },
+        labeled("ID", idIn),
+        labeled("Иконка", iconSel),
+        labeled("Название", titleIn, "wide"),
+        labeled("Порядок", sortIn),
+        el("label", { class: "toggle" }, activeIn, "Показывать клиентам")),
+      el("div", { class: "a-foot" }, el("span", { class: "a-sub", text: isNew ? "Новая услуга" : "" }), saveBtn),
+      el("p", { class: "a-section", text: "Пакеты и цены", style: "margin:14px 0 2px" }),
+      pkgBox,
+      el("div", { style: "margin-top:10px" }, addPkg));
+  }
+
+  function adminPackageRow(svc, p) {
+    const nameIn = el("input", { value: p.name ?? "", maxlength: "40", placeholder: "Лёгкий" });
+    const priceIn = el("input", {
+      type: "number", min: "0", step: "0.01", inputmode: "decimal",
+      value: p.price == null ? "" : Number(p.price), placeholder: "по ТЗ",
+    });
+    const sortIn = el("input", { type: "number", min: "0", step: "1", value: p.sort ?? 0 });
+    const badgeIn = el("input", { value: p.badge ?? "", maxlength: "20", placeholder: "Популярный" });
+    const descIn = el("input", { value: p.description ?? "", maxlength: "200", placeholder: "Что входит" });
+    const activeIn = el("input", { type: "checkbox", ...(p.active !== false ? { checked: true } : {}) });
+
+    const saveBtn = el("button", {
+      class: "btn-primary sm", type: "button", text: "Сохранить",
+      onclick: () => runAction(saveBtn, "Сохранить", () =>
+        api("admin_save_package", {
+          id: p.id,
+          service_id: svc.id,
+          name: nameIn.value,
+          description: descIn.value,
+          price: priceIn.value.trim() === "" ? null : Number(priceIn.value),
+          badge: badgeIn.value,
+          sort: Number(sortIn.value || 0),
+          active: activeIn.checked,
+        })),
+    });
+
+    return el("div", { class: "a-pkg" },
+      labeled("Название", nameIn),
+      labeled("Цена, $ (пусто = по ТЗ)", priceIn),
+      labeled("Описание", descIn, "wide"),
+      labeled("Метка", badgeIn),
+      labeled("Порядок", sortIn),
+      el("label", { class: "toggle" }, activeIn, "Показывать"),
+      el("div", { class: "wide", style: "text-align:right" }, saveBtn));
+  }
+
+  // Общий обработчик действий админки: блокирует кнопку, обновляет данные
+  async function runAction(btn, label, action) {
+    btn.disabled = true;
+    btn.textContent = "Сохраняем…";
+    try {
+      await action();
+      haptic("success");
+      toast("Готово");
+      await refreshAdmin();
+    } catch (err) {
+      haptic("error");
+      toast(err.message);
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  }
+
+  function addServiceDraft() {
+    const svc = {
+      _new: true, id: "", title: "", icon: "app",
+      sort: state.adminData.length + 1, active: true, packages: [],
+    };
+    state.adminData = [...state.adminData, svc];
+    const card = adminServiceCard(svc);
+    $("admin-list").append(card);
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  // ---------- Навигация ----------
+  const TAB_FOR_VIEW = { success: "order", support: "profile", admin: "profile" };
+  const BACK_TO_PROFILE = ["support", "admin"];
+
+  function switchView(view) {
+    state.view = view;
+    for (const v of ["order", "orders", "profile", "support", "admin", "success"]) {
+      $(`view-${v}`).classList.toggle("hidden", v !== view);
+    }
+    const current = TAB_FOR_VIEW[view] ?? view;
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === current));
+
+    if (view === "orders") loadOrders();
+    if (view === "profile") { renderProfile(); loadOrders(); }
+    if (view === "support") loadSupport();
+    if (view === "admin") loadAdmin();
+    window.scrollTo(0, 0);
+    updateUI();
+  }
+
+  // ---------- Инициализация ----------
+  function init() {
+    document.querySelectorAll("[data-icon]").forEach((n) => {
+      n.innerHTML = ICONS[n.dataset.icon] ?? "";
+    });
+
+    document.body.classList.toggle("tg-main", hasTgMain);
+    if (!tg) {
+      $("view-order").prepend(el("p", { class: "preview-note", text: "Превью в браузере. Заявки отправляются только из Telegram." }));
+    }
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor?.("#0d1117");
+      tg.setBackgroundColor?.("#0d1117");
+    }
+    if (hasTgMain) {
+      tg.MainButton.setParams({ color: "#ffb545", text_color: "#1a1204" });
+      tg.MainButton.onClick(submitOrder);
+    }
+    tg?.BackButton?.onClick(() => switchView(BACK_TO_PROFILE.includes(state.view) ? "profile" : "order"));
+
+    $("submit").addEventListener("click", submitOrder);
+    $("description").addEventListener("input", updateUI);
+    $("contact").addEventListener("input", updateUI);
+    $("retry").addEventListener("click", loadCatalog);
+    $("go-orders").addEventListener("click", () => switchView("orders"));
+    $("go-new").addEventListener("click", () => switchView("order"));
+    $("go-new-from-profile").addEventListener("click", () => switchView("order"));
+    $("go-orders-from-profile").addEventListener("click", () => switchView("orders"));
+    $("go-support").addEventListener("click", () => switchView("support"));
+    $("limit-support").addEventListener("click", () => switchView("support"));
+    $("open-admin").addEventListener("click", () => switchView("admin"));
+    $("add-service").addEventListener("click", addServiceDraft);
+    $("support-send").addEventListener("click", sendSupport);
+    $("pay-btn").addEventListener("click", () => openPayment(state.pay.text));
+    $("pay-copy").addEventListener("click", () => copyText(state.pay.text));
+    document.querySelectorAll(".tab").forEach((t) =>
+      t.addEventListener("click", () => switchView(t.dataset.view)));
+
+    if (tgUser?.username && !contact()) $("contact").value = `@${tgUser.username}`;
+
+    renderProfile();
+    switchView("order");
+    loadOwner();
+    loadCatalog();
+  }
+
+  init();
+</script>
+</body>
+</html>
